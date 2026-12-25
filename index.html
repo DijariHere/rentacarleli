@@ -305,6 +305,7 @@ label.f { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
 .rev-no { background: none; border: 0; color: var(--muted); font: 600 14px var(--body); cursor: pointer; text-decoration: underline; padding: 6px; }
 
 </style>
+<script src="gmail-config.js"></script>
 </head>
 <body>
 <div id="demo-bar" class="demo-bar" hidden>Modalitet DEMO: rezervimet ruhen vetëm në këtë shfletues. Lidhe Firebase sipas udhëzimeve për ta bërë live.</div>
@@ -493,7 +494,7 @@ const FIREBASE_CONFIG = {
 };
 
 // Njoftimet në telefon me aplikacionin falas "ntfy" (abonohu te ky emër)
-const NTFY_TOPIC = "leli-rez-g72l2f2libnge1";
+const NTFY_TOPIC = "leli-rez-5bfc2p6nxm7q";
 
 const DEMO = FIREBASE_CONFIG.apiKey.startsWith("VENDOS");
 
@@ -1252,10 +1253,11 @@ const klientFirebase = {
 };
 
 // ---------- Njoftim në telefon (ntfy) ----------
-function njoftoTelefonin(title, message, tags) {
-  if (DEMO || !NTFY_TOPIC) return;
+async function njoftoTelefonin(title, message, tags) {
+  // Kthen true nëse ntfy.sh e pranoi njoftimin, përndryshe false.
+  if (DEMO || !NTFY_TOPIC) return false;
   try {
-    fetch("https://ntfy.sh/", {
+    const r = await fetch("https://ntfy.sh/", {
       method: "POST",
       body: JSON.stringify({
         topic: NTFY_TOPIC,
@@ -1265,7 +1267,21 @@ function njoftoTelefonin(title, message, tags) {
         priority: 5,
         click: "https://rentacarleli.com/admin.html",
       }),
-    }).catch(() => {});
+    });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+// ---------- Njoftim me email (Gmail, përmes Google Apps Script) ----------
+function njoftoGmail(tipi, b) {
+  const url = window.GMAIL_NJOFTIM_URL;
+  if (DEMO || !url) return;
+  try {
+    const d = { tipi };
+    ["carName", "from", "to", "ora", "emri", "tel", "email", "shenim", "dite", "cmimi", "totali"].forEach((k) => { d[k] = b[k] ?? ""; });
+    fetch(url, { method: "POST", mode: "no-cors", body: JSON.stringify(d) }).catch(() => {});
   } catch {}
 }
 
@@ -1618,10 +1634,16 @@ $("#form").addEventListener("submit", async (e) => {
       totali: totali(d),
     });
     njoftoTelefonin(
-      "Rezervim i ri – Rent A Car Leli",
-      `${aktive.emri} ${aktive.viti} · ${formatoData(fNga.value)} → ${formatoData(fDeri.value)} · ${d} ditë · ${totali(d)}€\nHap panelin për ta aprovuar.`,
+      `Rezervim i ri: ${aktive.emri} ${aktive.viti}`,
+      `${formatoData(fNga.value)} → ${formatoData(fDeri.value)} · ${d} ditë · ${totali(d)}€\nHap panelin për ta aprovuar.`,
       ["red_car", "bell"]
     );
+    njoftoGmail("new", {
+      carName: `${aktive.emri} ${aktive.viti}`,
+      from: fNga.value, to: fDeri.value, ora: $("#f-ora").value,
+      emri, tel, email: u.email || "", shenim: $("#f-shenim").value.trim(),
+      dite: d, cmimi: cmimiDitor(d), totali: totali(d),
+    });
     try { localStorage.setItem("leli_tel", tel); } catch {}
     const link = "rezervimi.html";
     $("#form").hidden = true;

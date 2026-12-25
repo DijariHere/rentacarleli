@@ -335,6 +335,7 @@ label.f { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
   .me-sec { padding-block: 0; }
   .me-sec h2 { font-size: 24px; text-transform: uppercase; margin-bottom: 10px; color: var(--muted); }
 </style>
+<script src="gmail-config.js"></script>
 </head>
 <body>
 <div id="demo-bar" class="demo-bar" hidden>Modalitet DEMO · të dhënat ruhen vetëm në këtë shfletues.</div>
@@ -1181,6 +1182,17 @@ async function njoftoTelefonin(title, message, tags) {
   }
 }
 
+// ---------- Njoftim me email (Gmail, përmes Google Apps Script) ----------
+function njoftoGmail(tipi, b) {
+  const url = window.GMAIL_NJOFTIM_URL;
+  if (DEMO || !url) return;
+  try {
+    const d = { tipi };
+    ["carName", "from", "to", "ora", "emri", "tel", "email", "shenim", "dite", "cmimi", "totali"].forEach((k) => { d[k] = b[k] ?? ""; });
+    fetch(url, { method: "POST", mode: "no-cors", body: JSON.stringify(d) }).catch(() => {});
+  } catch {}
+}
+
 const api = DEMO ? demo : firebase;
 api.klient = DEMO ? klientDemo : klientFirebase;
 
@@ -1497,7 +1509,7 @@ const ReviewPrompt = (() => {
     if (po) {
       const b = lista.find((x) => x.id === po.dataset.anuloPo);
       po.disabled = true;
-      try { await api.klient.cancel(b); perAnulim = null; njoftoTelefonin(`Rezervim i anuluar: ${b.carName}`, `${b.carName} · ${formatoData(b.from)} → ${formatoData(b.to)}\nKlienti e anuloi rezervimin.`, ["x"]); }
+      try { await api.klient.cancel(b); perAnulim = null; njoftoTelefonin(`Rezervim i anuluar: ${b.carName}`, `${b.carName} · ${formatoData(b.from)} → ${formatoData(b.to)}\nKlienti e anuloi rezervimin.`, ["x"]); njoftoGmail("cancel", b); }
       catch { alert("Anulimi nuk u krye. Na telefono në 044 296 791."); }
       render();
     }
