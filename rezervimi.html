@@ -401,7 +401,7 @@ const FIREBASE_CONFIG = {
 };
 
 // Njoftimet në telefon me aplikacionin falas "ntfy" (abonohu te ky emër)
-const NTFY_TOPIC = "leli-rez-g72l2f2libnge1";
+const NTFY_TOPIC = "leli-rez-5bfc2p6nxm7q";
 
 const DEMO = FIREBASE_CONFIG.apiKey.startsWith("VENDOS");
 
@@ -1160,10 +1160,11 @@ const klientFirebase = {
 };
 
 // ---------- Njoftim në telefon (ntfy) ----------
-function njoftoTelefonin(title, message, tags) {
-  if (DEMO || !NTFY_TOPIC) return;
+async function njoftoTelefonin(title, message, tags) {
+  // Kthen true nëse ntfy.sh e pranoi njoftimin, përndryshe false.
+  if (DEMO || !NTFY_TOPIC) return false;
   try {
-    fetch("https://ntfy.sh/", {
+    const r = await fetch("https://ntfy.sh/", {
       method: "POST",
       body: JSON.stringify({
         topic: NTFY_TOPIC,
@@ -1173,8 +1174,11 @@ function njoftoTelefonin(title, message, tags) {
         priority: 5,
         click: "https://rentacarleli.com/admin.html",
       }),
-    }).catch(() => {});
-  } catch {}
+    });
+    return r.ok;
+  } catch {
+    return false;
+  }
 }
 
 const api = DEMO ? demo : firebase;
@@ -1493,7 +1497,7 @@ const ReviewPrompt = (() => {
     if (po) {
       const b = lista.find((x) => x.id === po.dataset.anuloPo);
       po.disabled = true;
-      try { await api.klient.cancel(b); perAnulim = null; njoftoTelefonin("Rezervim i anuluar", `${b.carName} · ${formatoData(b.from)} → ${formatoData(b.to)}\nKlienti e anuloi rezervimin.`, ["x"]); }
+      try { await api.klient.cancel(b); perAnulim = null; njoftoTelefonin(`Rezervim i anuluar: ${b.carName}`, `${b.carName} · ${formatoData(b.from)} → ${formatoData(b.to)}\nKlienti e anuloi rezervimin.`, ["x"]); }
       catch { alert("Anulimi nuk u krye. Na telefono në 044 296 791."); }
       render();
     }
